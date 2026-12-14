@@ -35,8 +35,10 @@ Human editorial approval is mandatory before CMS staging. Public publishing must
 ## Proposed implementation stack
 Next.js + TypeScript, PostgreSQL, optional Supabase Auth/managed database, provider adapters for models/research/CMS, Vercel hosting, and Vitest/Playwright testing. These are recommendations, not existing integrations.
 
-## Preview
-Open `reference/rolecompass_original.html` in a browser. The prototype is local-only and its data is not persisted.
+## Live demo
+**[Open the RoleCompass.ai prototype](https://rolecompass-ai.vercel.app/)** — hosted on Vercel.
+
+The prototype uses client-side in-memory state; its data is not persisted. The original source is preserved at `reference/rolecompass_original.html`, and `index.html` serves the same prototype from the site root.
 
 ## First implementation milestone
 Build one complete vertical slice: create topic → collect signal → gap decision → structured research → draft → human QA → CMS draft staging. Validate every hand-off against versioned schemas and preserve source provenance.
