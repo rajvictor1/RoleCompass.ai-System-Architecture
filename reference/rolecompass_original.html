@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoleCompass.ai — KB Project Management & 5-Agent Pipeline</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    code, pre, textarea.mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    /* Custom subtle scrollbars for Kanban columns and code blocks */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.65);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <!-- Toast / Status Notification Banner (replaces alert()) -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-md rounded-xl border border-indigo-400/30 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl backdrop-blur-md transition-all">
+    <div class="flex items-center gap-2.5">
+      <span id="toastDot" class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400"></span>
+      <span id="toastText" class="leading-snug">Action completed.</span>
+    </div>
+  </div>
+
+  <!-- Top Navigation & Brand Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
+    <div class="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col gap-3 py-3.5 md:flex-row md:items-center md:justify-between">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 font-bold text-white shadow-lg shadow-indigo-500/20">
+            RC
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+                RoleCompass.ai Knowledge-Base Ops
+              </h1>
+              <span class="rounded-full border border-indigo-400/30 bg-indigo-500/10 px-2.5 py-0.5 text-[11px] font-medium text-indigo-300">
+                5-Agent • 6-Stage Pipeline
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">
+              Task shifts, blast-radius ownership &amp; 12-week roadmaps across 400+ roles
+            </p>
+          </div>
+        </div>
+
+        <!-- Active Topic Pill -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-400">Active Pipeline Topic:</span>
+          <button
+            id="headerActiveTopicBtn"
+            onclick="switchTab('pipeline')"
+            class="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-indigo-300 hover:border-indigo-500/60 hover:bg-slate-800 transition"
+            title="Jump to 6-Stage Agent Manager Dashboard"
+          >
+            <span class="h-2 w-2 rounded-full bg-indigo-400"></span>
+            <span id="headerActiveTopicTitle" class="max-w-[240px] sm:max-w-[340px] truncate">Data Analyst</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Main Navigation Tabs -->
+      <nav aria-label="Workspace Tabs" class="-mb-px flex gap-1 overflow-x-auto border-t border-slate-800/60 pt-1">
+        <button
+          id="tabBtn-backlog"
+          onclick="switchTab('backlog')"
+          class="tab-btn flex shrink-0 items-center gap-2 rounded-t-lg border-b-2 border-indigo-400 bg-slate-900/70 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition"
+        >
+          <span>1. PM Backlog &amp; Sprint Planner</span>
+          <span id="backlogCountBadge" class="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[11px] font-mono text-indigo-300">56</span>
+        </button>
+        <button
+          id="tabBtn-pipeline"
+          onclick="switchTab('pipeline')"
+          class="tab-btn flex shrink-0 items-center gap-2 rounded-t-lg border-b-2 border-transparent px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition"
+        >
+          <span>2. 6-Stage Agent Manager</span>
+          <span id="pipelineStageBadge" class="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-mono text-slate-300">Stage 3/6</span>
+        </button>
+        <button
+          id="tabBtn-sop"
+          onclick="switchTab('sop')"
+          class="tab-btn flex shrink-0 items-center gap-2 rounded-t-lg border-b-2 border-transparent px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition"
+        >
+          <span>3. Team SOP, Template &amp; Edit-Delta</span>
+        </button>
+        <button
+          id="tabBtn-prompts"
+          onclick="switchTab('prompts')"
+          class="tab-btn flex shrink-0 items-center gap-2 rounded-t-lg border-b-2 border-transparent px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition"
+        >
+          <span>4. Agent System Prompts &amp; Schemas</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: PM BACKLOG & SPRINT PLANNER (56 PRE-LOADED TOPICS)              -->
+    <!-- ===================================================================== -->
+    <section id="tab-backlog" class="tab-panel space-y-6">
+      <!-- KPI Summary Bar -->
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-4">
+          <div class="text-xs font-medium text-slate-400">Total KB Backlog</div>
+          <div id="kpiTotal" class="mt-1 text-2xl font-bold text-white">56</div>
+          <div class="mt-1 text-[11px] text-slate-500">4 RoleCompass KB Pillars</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-4">
+          <div class="text-xs font-medium text-slate-400">P1 High Priority</div>
+          <div id="kpiP1" class="mt-1 text-2xl font-bold text-rose-400">0</div>
+          <div class="mt-1 text-[11px] text-slate-500">Sprint 1–2 Core Set</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-4">
+          <div class="text-xs font-medium text-slate-400">In Agent Pipeline</div>
+          <div id="kpiInPipeline" class="mt-1 text-2xl font-bold text-indigo-400">0</div>
+          <div class="mt-1 text-[11px] text-slate-500">Signals to Drafting</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-4">
+          <div class="text-xs font-medium text-slate-400">Ready for Writer QA</div>
+          <div id="kpiReadyQa" class="mt-1 text-2xl font-bold text-amber-400">0</div>
+          <div class="mt-1 text-[11px] text-slate-500">Human-in-the-Loop Gate</div>
+        </div>
+        <div class="col-span-2 sm:col-span-1 rounded-xl border border-slate-800 bg-slate-900/80 p-4">
+          <div class="text-xs font-medium text-slate-400">Staged in KB CMS</div>
+          <div id="kpiStaged" class="mt-1 text-2xl font-bold text-emerald-400">0</div>
+          <div class="mt-1 text-[11px] text-slate-500">Drafts Ready to Publish</div>
+        </div>
+      </div>
+
+      <!-- Filter Bar & Add New Topic Toggle -->
+      <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-4">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center flex-1">
+            <!-- Search -->
+            <div class="relative min-w-[220px] flex-1 max-w-md">
+              <input
+                id="searchInput"
+                type="text"
+                oninput="renderBacklog()"
+                placeholder="Search role, playbook, slug, or shift..."
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <!-- Pillar Filter -->
+            <select
+              id="pillarFilter"
+              onchange="renderBacklog()"
+              class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="ALL">All 4 Pillars (56)</option>
+              <option value="Role Impact Guide">Pillar A: Role Impact Guides (28)</option>
+              <option value="12-Week Action Playbook">Pillar B: 12-Week Action Playbooks (12)</option>
+              <option value="Career & Role Comparison">Pillar C: Career &amp; Role Comparisons (10)</option>
+              <option value="Platform & Methodology">Pillar D: Platform &amp; Methodology (6)</option>
+            </select>
+
+            <!-- Priority Filter -->
+            <select
+              id="priorityFilter"
+              onchange="renderBacklog()"
+              class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="ALL">All Priorities</option>
+              <option value="P1">P1 — Immediate Sprint</option>
+              <option value="P2">P2 — Next Sprint</option>
+              <option value="P3">P3 — Backlog</option>
+            </select>
+
+            <!-- Stage Filter -->
+            <select
+              id="stageFilter"
+              onchange="renderBacklog()"
+              class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="ALL">All Stages</option>
+              <option value="Backlog">Backlog</option>
+              <option value="1. Initial Signals">1. Initial Signals</option>
+              <option value="2. KB Gap Filter">2. KB Gap Filter</option>
+              <option value="3. Pick Next">3. Pick Next</option>
+              <option value="4. Research JSON">4. Research JSON</option>
+              <option value="5. Draft & QA">5. Draft &amp; QA</option>
+              <option value="6. CMS Staged">6. CMS Staged</option>
+            </select>
+
+            <!-- Owner Filter -->
+            <select
+              id="ownerFilter"
+              onchange="renderBacklog()"
+              class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="ALL">All Owners</option>
+              <option value="Writer 1">Writer 1</option>
+              <option value="Writer 2">Writer 2</option>
+              <option value="Tech Editor">Tech Editor</option>
+              <option value="Agent Lead">Agent Lead</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              onclick="resetFilters()"
+              class="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-700 transition"
+            >
+              Reset Filters
+            </button>
+            <button
+              onclick="toggleAddTopicForm()"
+              class="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-indigo-500 transition shadow-md shadow-indigo-600/20"
+            >
+              + Add KB Topic
+            </button>
+          </div>
+        </div>
+
+        <!-- Expandable Add New Topic Form -->
+        <div id="addTopicPanel" class="hidden rounded-xl border border-indigo-500/30 bg-slate-950/90 p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-white">Add New Knowledge-Base Topic to Sprint Backlog</h3>
+            <button onclick="toggleAddTopicForm()" class="text-xs text-slate-400 hover:text-white">Close</button>
+          </div>
+          <form id="addTopicForm" onsubmit="handleAddTopic(event)" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <input
+              id="newTopicTitle"
+              type="text"
+              required
+              placeholder="Topic / Role Title (e.g., Cloud FinOps Engineer)"
+              class="lg:col-span-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+            />
+            <select
+              id="newTopicPillar"
+              class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="Role Impact Guide">Role Impact Guide</option>
+              <option value="12-Week Action Playbook">12-Week Action Playbook</option>
+              <option value="Career & Role Comparison">Career &amp; Role Comparison</option>
+              <option value="Platform & Methodology">Platform &amp; Methodology</option>
+            </select>
+            <select
+              id="newTopicPriority"
+              class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="P1">P1 (High)</option>
+              <option value="P2" selected>P2 (Medium)</option>
+              <option value="P3">P3 (Low)</option>
+            </select>
+            <select
+              id="newTopicOwner"
+              class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="Writer 1">Writer 1</option>
+              <option value="Writer 2">Writer 2</option>
+              <option value="Tech Editor">Tech Editor</option>
+              <option value="Agent Lead">Agent Lead</option>
+            </select>
+            <button
+              type="submit"
+              class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 transition"
+            >
+              Save Topic
+            </button>
+            <input
+              id="newTopicShift"
+              type="text"
+              required
+              placeholder="Core task shift & durable human ownership (e.g., Automating idle-instance tagging vs. owning commit-window risk)"
+              class="sm:col-span-2 lg:col-span-6 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+            />
+          </form>
+        </div>
+      </div>
+
+      <!-- Backlog Table Container -->
+      <div class="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/80 shadow-xl">
+        <div class="flex items-center justify-between border-b border-slate-800 px-4 py-3 text-xs text-slate-400">
+          <span id="filteredCountLabel">Showing 56 of 56 topics</span>
+          <span class="hidden sm:inline">Click <strong>Load to Pipeline</strong> to run any topic through the 6-stage agent board</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-3">#</th>
+                <th class="py-3 px-3">Topic / Role &amp; Task Shift</th>
+                <th class="py-3 px-3">Pillar</th>
+                <th class="py-3 px-3">Priority</th>
+                <th class="py-3 px-3">Owner</th>
+                <th class="py-3 px-3">Stage</th>
+                <th class="py-3 px-3 text-right">Pipeline</th>
+              </tr>
+            </thead>
+            <tbody id="backlogTableBody" class="divide-y divide-slate-800/80 text-sm">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: 6-STAGE AGENT MANAGER DASHBOARD (KANBAN EXECUTION)            -->
+    <!-- ===================================================================== -->
+    <section id="tab-pipeline" class="tab-panel hidden space-y-6">
+      <!-- Pipeline Control Bar -->
+      <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-md bg-indigo-500/15 border border-indigo-400/30 px-2 py-0.5 text-xs font-mono text-indigo-300">
+              ACTIVE WORK ITEM
+            </span>
+            <h2 id="pipelineTopicTitle" class="text-lg font-bold text-white">Data Analyst</h2>
+            <span id="pipelineTopicSlug" class="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-300">
+              /kb/roles/data-analyst-ai-impact
+            </span>
+          </div>
+          <p id="pipelineTopicShift" class="text-xs sm:text-sm text-slate-400">
+            Automating standard SQL &amp; dashboards vs. owning metric governance and anomaly investigation.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            onclick="regeneratePipelineForActive()"
+            class="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:bg-slate-700 transition"
+          >
+            Refresh Role Brief
+          </button>
+          <button
+            id="advanceStageBtn"
+            onclick="advancePipelineStage()"
+            class="rounded-lg bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-indigo-500 transition shadow-lg shadow-indigo-600/25"
+          >
+            Run Next Agent Stage &rarr;
+          </button>
+        </div>
+      </div>
+
+      <!-- 6-Stage Kanban Board -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+        <!-- Stage 1 -->
+        <div id="col-1" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/75 p-3.5">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div>
+              <div class="text-[11px] font-mono uppercase text-slate-400">Stage 1 • Agent 1</div>
+              <h3 class="text-sm font-bold text-white">Initial Role Signals</h3>
+            </div>
+            <span id="badge-stage-1" class="rounded-full px-2 py-0.5 text-[11px] font-semibold">Done</span>
+          </div>
+          <p class="mt-2 text-[11px] text-slate-400">Collector scans role demand, search queries &amp; task shifts.</p>
+          <div id="content-stage-1" class="mt-3 flex-1 space-y-2 text-xs"></div>
+          <button onclick="setActiveStage(1)" class="mt-3 w-full rounded-lg border border-slate-700/80 bg-slate-800/70 py-1.5 text-[11px] font-medium text-slate-300 hover:bg-slate-700 transition">
+            Set Current Stage (1)
+          </button>
+        </div>
+
+        <!-- Stage 2 -->
+        <div id="col-2" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/75 p-3.5">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div>
+              <div class="text-[11px] font-mono uppercase text-slate-400">Stage 2 • Agent 2</div>
+              <h3 class="text-sm font-bold text-white">KB Gap Filter</h3>
+            </div>
+            <span id="badge-stage-2" class="rounded-full px-2 py-0.5 text-[11px] font-semibold">Done</span>
+          </div>
+          <p class="mt-2 text-[11px] text-slate-400">Selector deduplicates against KB URLs &amp; scores gap fit.</p>
+          <div id="content-stage-2" class="mt-3 flex-1 space-y-2 text-xs"></div>
+          <button onclick="setActiveStage(2)" class="mt-3 w-full rounded-lg border border-slate-700/80 bg-slate-800/70 py-1.5 text-[11px] font-medium text-slate-300 hover:bg-slate-700 transition">
+            Set Current Stage (2)
+          </button>
+        </div>
+
+        <!-- Stage 3 -->
+        <div id="col-3" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/75 p-3.5">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div>
+              <div class="text-[11px] font-mono uppercase text-slate-400">Stage 3 • Queue Lock</div>
+              <h3 class="text-sm font-bold text-white">Pick Next</h3>
+            </div>
+            <span id="badge-stage-3" class="rounded-full px-2 py-0.5 text-[11px] font-semibold">Running</span>
+          </div>
+          <p class="mt-2 text-[11px] text-slate-400">Locks single target role/topic, slug &amp; writer assignment.</p>
+          <div id="content-stage-3" class="mt-3 flex-1 space-y-2 text-xs"></div>
+          <button onclick="setActiveStage(3)" class="mt-3 w-full rounded-lg border border-slate-700/80 bg-slate-800/70 py-1.5 text-[11px] font-medium text-slate-300 hover:bg-slate-700 transition">
+            Set Current Stage (3)
+          </button>
+        </div>
+
+        <!-- Stage 4 -->
+        <div id="col-4" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/75 p-3.5">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div>
+              <div class="text-[11px] font-mono uppercase text-slate-400">Stage 4 • Agent 3</div>
+              <h3 class="text-sm font-bold text-white">Perplexity Research JSON</h3>
+            </div>
+            <span id="badge-stage-4" class="rounded-full px-2 py-0.5 text-[11px] font-semibold">Pending</span>
+          </div>
+          <p class="mt-2 text-[11px] text-slate-400">Structured <code>sonar</code> brief: task shifts, tools &amp; sources.</p>
+          <div id="content-stage-4" class="mt-3 flex-1 space-y-2 text-xs"></div>
+          <button onclick="setActiveStage(4)" class="mt-3 w-full rounded-lg border border-slate-700/80 bg-slate-800/70 py-1.5 text-[11px] font-medium text-slate-300 hover:bg-slate-700 transition">
+            Set Current Stage (4)
+          </button>
+        </div>
+
+        <!-- Stage 5 -->
+        <div id="col-5" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/75 p-3.5">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div>
+              <div class="text-[11px] font-mono uppercase text-slate-400">Stage 5 • Agent 4</div>
+              <h3 class="text-sm font-bold text-white">KB Article Draft &amp; QA</h3>
+            </div>
+            <span id="badge-stage-5" class="rounded-full px-2 py-0.5 text-[11px] font-semibold">Pending</span>
+          </div>
+          <p class="mt-2 text-[11px] text-slate-400">RoleCompass KB draft + Human-in-the-Loop QA checks.</p>
+          <div id="content-stage-5" class="mt-3 flex-1 space-y-2 text-xs"></div>
+          <button onclick="setActiveStage(5)" class="mt-3 w-full rounded-lg border border-slate-700/80 bg-slate-800/70 py-1.5 text-[11px] font-medium text-slate-300 hover:bg-slate-700 transition">
+            Set Current Stage (5)
+          </button>
+        </div>
+
+        <!-- Stage 6 -->
+        <div id="col-6" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/75 p-3.5">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div>
+              <div class="text-[11px] font-mono uppercase text-slate-400">Stage 6 • Agent 5</div>
+              <h3 class="text-sm font-bold text-white">KB CMS Staging</h3>
+            </div>
+            <span id="badge-stage-6" class="rounded-full px-2 py-0.5 text-[11px] font-semibold">Pending</span>
+          </div>
+          <p class="mt-2 text-[11px] text-slate-400">Frontmatter, RoleCompass link, FAQ JSON-LD &amp; draft push.</p>
+          <div id="content-stage-6" class="mt-3 flex-1 space-y-2 text-xs"></div>
+          <button onclick="setActiveStage(6)" class="mt-3 w-full rounded-lg border border-slate-700/80 bg-slate-800/70 py-1.5 text-[11px] font-medium text-slate-300 hover:bg-slate-700 transition">
+            Set Current Stage (6)
+          </button>
+        </div>
+      </div>
+
+      <!-- Detailed Output Inspector (Editable Research JSON, Draft Markdown & CMS Payload) -->
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <!-- Editable Research JSON & CMS Payload -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white">Stage 4 Output: Perplexity Research JSON</h3>
+              <p class="text-xs text-slate-400">Edit structured facts before or after running Agent 4 (Writer)</p>
+            </div>
+            <button
+              onclick="copyElementText('researchJsonEditor', 'Research JSON copied')"
+              class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition"
+            >
+              Copy JSON
+            </button>
+          </div>
+          <textarea
+            id="researchJsonEditor"
+            rows="14"
+            oninput="syncResearchToDraft()"
+            class="mono w-full rounded-xl border border-slate-800 bg-slate-950 p-3.5 text-xs leading-relaxed text-emerald-300 focus:border-indigo-500 focus:outline-none"
+          ></textarea>
+        </div>
+
+        <!-- Editable KB Markdown Draft + Human-in-the-Loop QA Gate -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white">Stage 5 Output: RoleCompass KB Draft &amp; QA Gate</h3>
+              <p class="text-xs text-slate-400">Complete all 5 QA checks to approve staging into CMS</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                onclick="copyElementText('kbDraftEditor', 'KB Markdown draft copied')"
+                class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition"
+              >
+                Copy MD
+              </button>
+              <button
+                onclick="approveDraftToCms()"
+                class="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 transition"
+              >
+                Approve &amp; Stage in CMS
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="kbDraftEditor"
+            rows="10"
+            class="mono w-full rounded-xl border border-slate-800 bg-slate-950 p-3.5 text-xs leading-relaxed text-slate-200 focus:border-indigo-500 focus:outline-none"
+          ></textarea>
+
+          <!-- Human-in-the-Loop QA Checklist -->
+          <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-200">Human-in-the-Loop Editorial QA Checklist</span>
+              <span id="qaScoreBadge" class="font-mono text-xs text-amber-400">0 / 5 Checked</span>
+            </div>
+            <div id="qaChecklistContainer" class="grid grid-cols-1 gap-1.5 sm:grid-cols-2 text-xs text-slate-300">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 6 CMS Staging Package (Frontmatter + RoleCompass CTA + FAQ Schema) -->
+      <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">Stage 6 Output: CMS Draft Payload &amp; FAQ JSON-LD Schema</h3>
+            <p class="text-xs text-slate-400">Includes internal CTA link to <code>https://rolecompass.ai/role/&lt;slug&gt;</code> and structured FAQ schema</p>
+          </div>
+          <button
+            onclick="copyElementText('cmsPayloadPre', 'CMS staging payload copied')"
+            class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition"
+          >
+            Copy CMS Payload
+          </button>
+        </div>
+        <pre id="cmsPayloadPre" class="mono overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs leading-relaxed text-cyan-300"></pre>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: TEAM SOP, KB TEMPLATE & EDIT-DELTA TRACKER                    -->
+    <!-- ===================================================================== -->
+    <section id="tab-sop" class="tab-panel hidden space-y-6">
+      <!-- Weekly Team Workflow & RACI Matrix -->
+      <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-white">Weekly Team Workflow &amp; RACI Matrix</h2>
+          <p class="text-xs sm:text-sm text-slate-400">
+            How Writer 1, Writer 2, Tech Editor, and Agent Lead coordinate across the 6-stage RoleCompass Knowledge-Base pipeline.
+          </p>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 px-3">Pipeline Stage</th>
+                <th class="py-2.5 px-3">Writer 1 &amp; Writer 2</th>
+                <th class="py-2.5 px-3">Tech Editor</th>
+                <th class="py-2.5 px-3">Agent Lead</th>
+                <th class="py-2.5 px-3">Exit Gate</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80 text-slate-300">
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-white">1–2. Signals &amp; Gap Filter</td>
+                <td class="py-2.5 px-3"><span class="rounded bg-indigo-500/20 px-2 py-0.5 font-mono text-xs text-indigo-300">C</span></td>
+                <td class="py-2.5 px-3"><span class="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-xs text-amber-300">A</span></td>
+                <td class="py-2.5 px-3"><span class="rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-xs text-emerald-300">R</span></td>
+                <td class="py-2.5 px-3 text-xs text-slate-400">Zero duplicate KB slugs; pillar tagged</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-white">3–4. Pick Next &amp; Research</td>
+                <td class="py-2.5 px-3"><span class="rounded bg-indigo-500/20 px-2 py-0.5 font-mono text-xs text-indigo-300">C</span></td>
+                <td class="py-2.5 px-3"><span class="rounded bg-slate-700 px-2 py-0.5 font-mono text-xs text-slate-300">I</span></td>
+                <td class="py-2.5 px-3"><span class="rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-xs text-emerald-300">R / A</span></td>
+                <td class="py-2.5 px-3 text-xs text-slate-400">Valid JSON with task shifts &amp; citations</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-white">5. KB Draft &amp; QA Gate</td>
+                <td class="py-2.5 px-3"><span class="rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-xs text-emerald-300">R</span></td>
+                <td class="py-2.5 px-3"><span class="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-xs text-amber-300">A</span></td>
+                <td class="py-2.5 px-3"><span class="rounded bg-indigo-500/20 px-2 py-0.5 font-mono text-xs text-indigo-300">C</span></td>
+                <td class="py-2.5 px-3 text-xs text-slate-400">5/5 QA checks passed; zero hype clichés</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-white">6. CMS Staging &amp; Publish</td>
+                <td class="py-2.5 px-3"><span class="rounded bg-slate-700 px-2 py-0.5 font-mono text-xs text-slate-300">I</span></td>
+                <td class="py-2.5 px-3"><span class="rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-xs text-emerald-300">R / A</span></td>
+                <td class="py-2.5 px-3"><span class="rounded bg-indigo-500/20 px-2 py-0.5 font-mono text-xs text-indigo-300">C</span></td>
+                <td class="py-2.5 px-3 text-xs text-slate-400">RoleCompass link + FAQ schema verified</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="flex flex-wrap gap-4 text-xs text-slate-400">
+          <span><strong class="text-emerald-300">R</strong> = Responsible (Executes)</span>
+          <span><strong class="text-amber-300">A</strong> = Accountable (Approves)</span>
+          <span><strong class="text-indigo-300">C</strong> = Consulted (Provides input/feedback)</span>
+          <span><strong class="text-slate-300">I</strong> = Informed</span>
+        </div>
+      </div>
+
+      <!-- Master RoleCompass KB Markdown Template -->
+      <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-white">Master RoleCompass KB Markdown Template</h3>
+            <p class="text-xs text-slate-400">Standardized blueprint enforced in Stage 5 across all Role Impact &amp; Playbook KB entries.</p>
+          </div>
+          <button
+            onclick="copyElementText('masterTemplatePre', 'Master KB Markdown template copied')"
+            class="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition"
+          >
+            Copy Master Template
+          </button>
+        </div>
+        <pre id="masterTemplatePre" class="mono overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs leading-relaxed text-slate-200"># [Role Name] in the AI Era: Task Shifts, Durable Skills &amp; 12-Week Plan
+
+## Direct Answer Summary
+[2–3 direct, factual sentences explaining what AI automates in this role, what remains human-owned due to blast radius or judgment, and how the 12-week shift works. No hype or "in recent years" openings.]
+
+## What AI Now Handles vs. What Stays Yours
+| Daily Responsibility | What AI Now Handles | What Stays Yours (Durable Human Core) |
+| :--- | :--- | :--- |
+| [Task 1: e.g., Query &amp; Report Prep] | [Drafts baseline queries, summaries &amp; templates] | [Validates edge cases, business context &amp; final sign-off] |
+| [Task 2: e.g., Triage &amp; Synthesis] | [Clusters inputs &amp; flags anomalies] | [Owns trade-offs, stakeholder alignment &amp; risk decisions] |
+| [Task 3: e.g., Documentation &amp; Specs] | [Structures initial outlines &amp; checklists] | [Verifies compliance, blast radius &amp; accuracy] |
+
+## One Monday: Before AI vs. With AI vs. 12 Weeks Later
+- **Before AI:** [How a typical Monday morning/afternoon was spent on manual prep and status work.]
+- **With AI Today:** [Where AI speeds up first-pass execution and where review time shifts.]
+- **12 Weeks Later:** [How weekly hours rebalance toward higher-leverage judgment, system design, and cross-functional impact.]
+
+## 12-Week RoleCompass Action Plan
+- **Weeks 1–4 (Audit &amp; Baseline):** Run a 5-day task log, separate repeatable steps from high-blast-radius decisions, and configure safe role tools.
+- **Weeks 5–8 (Workflow Integration):** Standardize prompts/templates for recurring deliverables and enforce human verification checklists.
+- **Weeks 9–12 (Durable Ownership):** Lead high-judgment reviews, document measurable cycle-time gains, and align with your RoleCompass report.
+
+## Frequently Asked Questions
+### Does AI replace [Role Name]?
+[Direct, nuanced answer distinguishing routine execution tasks from accountable judgment.]
+
+### Which skills matter most over the next 12 weeks?
+[Specific domain judgment, verification habits, and cross-functional communication skills.]
+
+&gt; **Explore your full role breakdown:** View task-level exposure scores and your personalized 12-week roadmap at `https://rolecompass.ai/role/&lt;role-slug&gt;`.</pre>
+      </div>
+
+      <!-- Edit-Delta Tracker (Prompt Improvement Loop) -->
+      <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
+        <div>
+          <h3 class="text-base font-bold text-white">Edit-Delta Log (Writer Corrections &rarr; Agent Prompt Rules)</h3>
+          <p class="text-xs text-slate-400">
+            Log every recurring edit made in Stage 5 so Agent 4's system prompt gets stricter over time.
+          </p>
+        </div>
+
+        <form onsubmit="handleAddEditDelta(event)" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <input
+            id="deltaRoleInput"
+            type="text"
+            required
+            placeholder="Role / Topic (e.g., CISO)"
+            class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+          />
+          <input
+            id="deltaIssueInput"
+            type="text"
+            required
+            placeholder="What Agent 4 got wrong (e.g., Generic intro)"
+            class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+          />
+          <input
+            id="deltaRuleInput"
+            type="text"
+            required
+            placeholder="Prompt rule added (e.g., Start directly with task shift)"
+            class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 transition"
+          >
+            + Log Edit Delta
+          </button>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 px-3">Role / Topic</th>
+                <th class="py-2.5 px-3">Draft Issue Caught</th>
+                <th class="py-2.5 px-3">Prompt Rule Update</th>
+                <th class="py-2.5 px-3">Logged</th>
+              </tr>
+            </thead>
+            <tbody id="editDeltaTableBody" class="divide-y divide-slate-800/80 text-slate-300">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: AGENT SYSTEM PROMPTS & JSON SCHEMAS (AGENTS 1–5)               -->
+    <!-- ===================================================================== -->
+    <section id="tab-prompts" class="tab-panel hidden space-y-6">
+      <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-2">
+        <h2 class="text-lg font-bold text-white">Production System Prompts &amp; JSON Contracts (Agents 1–5)</h2>
+        <p class="text-xs sm:text-sm text-slate-400">
+          Ready to paste into n8n, Make, or Python orchestration nodes for RoleCompass.ai Knowledge-Base production.
+        </p>
+      </div>
+
+      <div id="agentPromptsContainer" class="space-y-4">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & PRE-LOADED 56 ROLECOMPASS.AI KNOWLEDGE-BASE TOPICS
+    // =========================================================================
+    const INITIAL_TOPICS = [
+      // Pillar A: Role Impact Guides (28 Topics)
+      { id: 1, title: "Data Analyst", pillar: "Role Impact Guide", priority: "P1", owner: "Writer 1", stage: "3. Pick Next", slug: "data-analyst-ai-impact", shift: "Automating standard SQL & dashboards vs. owning metric governance and anomaly investigation." },
+      { id: 2, title: "AI Engineer", pillar: "Role Impact Guide", priority: "P1", owner: "Writer 2", stage: "2. KB Gap Filter", slug: "ai-engineer-ai-impact", shift: "Shifting from model fine-tuning to evaluation harnesses, agent orchestration, and latency/cost guardrails." },
+      { id: 3, title: "CISO (Chief Information Security Officer)", pillar: "Role Impact Guide", priority: "P1", owner: "Tech Editor", stage: "2. KB Gap Filter", slug: "ciso-ai-impact", shift: "Governing shadow AI, prompt-injection defense, and automated SOC triage." },
+      { id: 4, title: "Product Manager", pillar: "Role Impact Guide", priority: "P1", owner: "Writer 1", stage: "1. Initial Signals", slug: "product-manager-ai-impact", shift: "AI-accelerated PRD scaffolding and rapid prototyping vs. customer discovery and roadmap trade-offs." },
+      { id: 5, title: "Civil Engineer", pillar: "Role Impact Guide", priority: "P1", owner: "Writer 2", stage: "1. Initial Signals", slug: "civil-engineer-ai-impact", shift: "AI structural simulation and CAD optimization vs. physical site safety and regulatory sign-off." },
+      { id: 6, title: "Pediatric Nurse Practitioner", pillar: "Role Impact Guide", priority: "P1", owner: "Writer 1", stage: "Backlog", slug: "pediatric-nurse-practitioner-ai-impact", shift: "Ambient clinical documentation vs. diagnostic judgment and patient/family trust." },
+      { id: 7, title: "Software Tester / QA Engineer", pillar: "Role Impact Guide", priority: "P1", owner: "Writer 2", stage: "Backlog", slug: "software-tester-qa-engineer-ai-impact", shift: "Transitioning from manual test scripts to autonomous test generation and edge-case chaos testing." },
+      { id: 8, title: "DevOps / Platform Engineer", pillar: "Role Impact Guide", priority: "P1", owner: "Agent Lead", stage: "Backlog", slug: "devops-platform-engineer-ai-impact", shift: "AI-assisted incident triage vs. production blast-radius ownership and infrastructure security." },
+      { id: 9, title: "Business Analyst", pillar: "Role Impact Guide", priority: "P1", owner: "Writer 1", stage: "Backlog", slug: "business-analyst-ai-impact", shift: "Automating requirements synthesis and process mapping vs. cross-functional edge-case validation." },
+      { id: 10, title: "UX / Product Designer", pillar: "Role Impact Guide", priority: "P2", owner: "Writer 2", stage: "Backlog", slug: "ux-product-designer-ai-impact", shift: "Moving from static wireframing to AI interactive prototyping and design-system governance." },
+      { id: 11, title: "Corporate Legal Counsel", pillar: "Role Impact Guide", priority: "P2", owner: "Tech Editor", stage: "Backlog", slug: "corporate-legal-counsel-ai-impact", shift: "First-pass contract redlining and clause extraction vs. negotiation leverage and risk appetite." },
+      { id: 12, title: "Financial Controller / FP&A Analyst", pillar: "Role Impact Guide", priority: "P2", owner: "Writer 1", stage: "Backlog", slug: "financial-controller-fpa-analyst-ai-impact", shift: "Automated variance reporting and forecasting vs. capital allocation judgment and audit accountability." },
+      { id: 13, title: "Frontend Software Engineer", pillar: "Role Impact Guide", priority: "P1", owner: "Writer 2", stage: "Backlog", slug: "frontend-software-engineer-ai-impact", shift: "AI UI component generation vs. state architecture, accessibility, and browser performance ownership." },
+      { id: 14, title: "Backend Software Engineer", pillar: "Role Impact Guide", priority: "P1", owner: "Agent Lead", stage: "Backlog", slug: "backend-software-engineer-ai-impact", shift: "Boilerplate API/CRUD generation vs. distributed systems reliability, data integrity, and security." },
+      { id: 15, title: "Solutions Architect", pillar: "Role Impact Guide", priority: "P2", owner: "Tech Editor", stage: "Backlog", slug: "solutions-architect-ai-impact", shift: "Rapid reference architecture drafting vs. enterprise trade-off negotiation and legacy integration risk." },
+      { id: 16, title: "Technical Writer", pillar: "Role Impact Guide", priority: "P1", owner: "Tech Editor", stage: "Backlog", slug: "technical-writer-ai-impact", shift: "Structuring AI-assisted docs and API references vs. information architecture and developer accuracy verification." },
+      { id: 17, title: "Growth / Performance Marketer", pillar: "Role Impact Guide", priority: "P2", owner: "Writer 1", stage: "Backlog", slug: "growth-performance-marketer-ai-impact", shift: "Automated ad variant and copy generation vs. unit economics, attribution modeling, and positioning." },
+      { id: 18, title: "Enterprise Account Executive (B2B Sales)", pillar: "Role Impact Guide", priority: "P2", owner: "Writer 2", stage: "Backlog", slug: "enterprise-account-executive-ai-impact", shift: "AI account research and call summaries vs. multi-threaded executive trust and deal structuring." },
+      { id: 19, title: "Customer Success Manager (CSM)", pillar: "Role Impact Guide", priority: "P2", owner: "Writer 1", stage: "Backlog", slug: "customer-success-manager-ai-impact", shift: "Automated health-score monitoring and QBR decks vs. churn intervention and executive renewals." },
+      { id: 20, title: "HR Business Partner / People Ops", pillar: "Role Impact Guide", priority: "P2", owner: "Writer 2", stage: "Backlog", slug: "hr-business-partner-people-ops-ai-impact", shift: "Automating policy drafts and HRIS triage vs. organizational conflict resolution and leadership coaching." },
+      { id: 21, title: "Technical Recruiter", pillar: "Role Impact Guide", priority: "P3", owner: "Writer 1", stage: "Backlog", slug: "technical-recruiter-ai-impact", shift: "AI resume screening and outreach sequences vs. candidate calibration and closing senior talent." },
+      { id: 22, title: "Supply Chain & Operations Manager", pillar: "Role Impact Guide", priority: "P2", owner: "Writer 2", stage: "Backlog", slug: "supply-chain-operations-manager-ai-impact", shift: "Predictive demand modeling vs. supplier disruption response and logistics contingency planning." },
+      { id: 23, title: "Mechanical Engineer", pillar: "Role Impact Guide", priority: "P2", owner: "Writer 1", stage: "Backlog", slug: "mechanical-engineer-ai-impact", shift: "Generative design and tolerance simulation vs. manufacturability sign-off and physical testing." },
+      { id: 24, title: "Pharmacist (Clinical & Retail)", pillar: "Role Impact Guide", priority: "P2", owner: "Tech Editor", stage: "Backlog", slug: "pharmacist-clinical-retail-ai-impact", shift: "Automated drug-interaction screening vs. patient counseling and complex clinical adjudication." },
+      { id: 25, title: "Management Consultant", pillar: "Role Impact Guide", priority: "P2", owner: "Writer 2", stage: "Backlog", slug: "management-consultant-ai-impact", shift: "Rapid market sizing and deck synthesis vs. C-suite persuasion and change-management execution." },
+      { id: 26, title: "SEO & AEO Strategist", pillar: "Role Impact Guide", priority: "P1", owner: "Writer 1", stage: "Backlog", slug: "seo-aeo-strategist-ai-impact", shift: "Automating keyword clustering and schema drafts vs. topical authority architecture and AI citation strategy." },
+      { id: 27, title: "Cybersecurity SOC Analyst (Tier 1–3)", pillar: "Role Impact Guide", priority: "P1", owner: "Agent Lead", stage: "Backlog", slug: "cybersecurity-soc-analyst-ai-impact", shift: "Automated alert enrichment vs. active threat hunting and incident containment decisions." },
+      { id: 28, title: "UX Researcher", pillar: "Role Impact Guide", priority: "P3", owner: "Writer 2", stage: "Backlog", slug: "ux-researcher-ai-impact", shift: "Automated interview transcription and tagging vs. research framing and unbiased behavioral synthesis." },
+
+      // Pillar B: 12-Week Action Playbooks (12 Topics)
+      { id: 29, title: "5-Day Task Audit Playbook", pillar: "12-Week Action Playbook", priority: "P1", owner: "Writer 1", stage: "Backlog", slug: "5-day-task-audit", shift: "How to map your weekly tasks into Automated, Augmented, and Human-Only buckets." },
+      { id: 30, title: "Personal Role AI Tool Stack Setup", pillar: "12-Week Action Playbook", priority: "P1", owner: "Agent Lead", stage: "Backlog", slug: "personal-role-ai-tool-stack", shift: "Selecting safe, role-specific AI tools without violating enterprise data policies." },
+      { id: 31, title: "Blast-Radius Mapping Framework", pillar: "12-Week Action Playbook", priority: "P1", owner: "Tech Editor", stage: "Backlog", slug: "blast-radius-mapping", shift: "How to identify high-consequence tasks that must never be left on autopilot." },
+      { id: 32, title: "The \"One Monday\" Workflow Reset", pillar: "12-Week Action Playbook", priority: "P1", owner: "Writer 1", stage: "Backlog", slug: "one-monday-workflow-reset", shift: "Reclaiming 6+ hours every week from routine drafting, status updates, and triage." },
+      { id: 33, title: "Human-in-the-Loop Verification Checklists", pillar: "12-Week Action Playbook", priority: "P1", owner: "Tech Editor", stage: "Backlog", slug: "human-in-the-loop-verification", shift: "Catching hallucinations in AI-generated SQL, code, legal clauses, and financial models." },
+      { id: 34, title: "Building Reusable Role Context & Prompt Libraries", pillar: "12-Week Action Playbook", priority: "P2", owner: "Writer 2", stage: "Backlog", slug: "reusable-role-prompt-libraries", shift: "Turning your best past deliverables into structured agent instructions." },
+      { id: 35, title: "From Execution to AI Reviewer", pillar: "12-Week Action Playbook", priority: "P2", owner: "Writer 1", stage: "Backlog", slug: "from-execution-to-ai-reviewer", shift: "How to shift your daily workflow from writing first drafts to auditing multi-agent outputs." },
+      { id: 36, title: "Measuring AI Productivity & ROI for Reviews", pillar: "12-Week Action Playbook", priority: "P2", owner: "Writer 2", stage: "Backlog", slug: "measuring-ai-productivity-roi", shift: "Tracking cycle-time reduction and quality metrics for manager 1-on-1s." },
+      { id: 37, title: "Weeks 1–4 Onboarding Sprint Guide", pillar: "12-Week Action Playbook", priority: "P1", owner: "Writer 1", stage: "Backlog", slug: "weeks-1-4-onboarding-sprint", shift: "Completing the foundation phase of your RoleCompass 12-week plan." },
+      { id: 38, title: "Weeks 5–8 Workflow Integration Sprint Guide", pillar: "12-Week Action Playbook", priority: "P2", owner: "Writer 2", stage: "Backlog", slug: "weeks-5-8-workflow-integration", shift: "Embedding AI tools into recurring team rituals and handoffs." },
+      { id: 39, title: "Weeks 9–12 High-Judgment Positioning Sprint", pillar: "12-Week Action Playbook", priority: "P2", owner: "Tech Editor", stage: "Backlog", slug: "weeks-9-12-high-judgment-positioning", shift: "Demonstrating strategic ownership and cross-functional leadership." },
+      { id: 40, title: "Updating Your Resume & LinkedIn Around Durable Skills", pillar: "12-Week Action Playbook", priority: "P2", owner: "Writer 1", stage: "Backlog", slug: "resume-linkedin-durable-skills", shift: "Framing AI fluency alongside accountability rather than listing buzzwords." },
+
+      // Pillar C: Career & Role Comparisons (10 Topics)
+      { id: 41, title: "Will AI Replace Entry-Level Data Analysts?", pillar: "Career & Role Comparison", priority: "P1", owner: "Writer 1", stage: "Backlog", slug: "will-ai-replace-entry-level-data-analysts", shift: "Task-by-task exposure breakdown and survival roadmap." },
+      { id: 42, title: "Junior vs. Senior Software Engineers in the AI Era", pillar: "Career & Role Comparison", priority: "P1", owner: "Writer 2", stage: "Backlog", slug: "junior-vs-senior-software-engineers-ai", shift: "Why system ownership and debugging judgment matter more than syntax speed." },
+      { id: 43, title: "AI Copilots vs. Autonomous Agent Workflows", pillar: "Career & Role Comparison", priority: "P1", owner: "Agent Lead", stage: "Backlog", slug: "ai-copilots-vs-autonomous-agents", shift: "What knowledge workers need to know before automating multi-step tasks." },
+      { id: 44, title: "High-Automation vs. High-Accountability Roles", pillar: "Career & Role Comparison", priority: "P2", owner: "Tech Editor", stage: "Backlog", slug: "high-automation-vs-high-accountability-roles", shift: "How to evaluate career resilience across different job families." },
+      { id: 45, title: "Product Manager vs. Product Operations in an AI-First Org", pillar: "Career & Role Comparison", priority: "P2", owner: "Writer 1", stage: "Backlog", slug: "pm-vs-product-ops-ai-first-org", shift: "How role boundaries shift when prototyping and data synthesis accelerate." },
+      { id: 46, title: "Traditional QA vs. AI Quality Engineering", pillar: "Career & Role Comparison", priority: "P2", owner: "Writer 2", stage: "Backlog", slug: "traditional-qa-vs-ai-quality-engineering", shift: "Comparing legacy manual testing workflows with AI-assisted test orchestration." },
+      { id: 47, title: "Generalist vs. Specialist Careers in the AI Era", pillar: "Career & Role Comparison", priority: "P2", owner: "Tech Editor", stage: "Backlog", slug: "generalist-vs-specialist-ai-era", shift: "When deep domain accountability beats broad prompt-level versatility." },
+      { id: 48, title: "In-House Legal vs. AI Contract Review Tools", pillar: "Career & Role Comparison", priority: "P3", owner: "Writer 1", stage: "Backlog", slug: "in-house-legal-vs-ai-contract-tools", shift: "Where automated redlining stops and human legal judgment begins." },
+      { id: 49, title: "SOC Tier-1 Analyst vs. Autonomous Triage Agents", pillar: "Career & Role Comparison", priority: "P2", owner: "Agent Lead", stage: "Backlog", slug: "soc-tier1-vs-autonomous-triage-agents", shift: "How entry-level security careers are evolving." },
+      { id: 50, title: "Traditional Technical Writer vs. AI Knowledge Architect", pillar: "Career & Role Comparison", priority: "P1", owner: "Tech Editor", stage: "Backlog", slug: "technical-writer-vs-ai-knowledge-architect", shift: "Moving from manual page writing to managing structured KB pipelines." },
+
+      // Pillar D: Platform & Methodology Guides (6 Topics)
+      { id: 51, title: "How to Read Your RoleCompass AI Impact Report", pillar: "Platform & Methodology", priority: "P1", owner: "Writer 1", stage: "Backlog", slug: "how-to-read-rolecompass-report", shift: "Understanding task exposure scores, durable skills, and role benchmarks." },
+      { id: 52, title: "How RoleCompass Builds Personalized 12-Week Plans", pillar: "Platform & Methodology", priority: "P1", owner: "Writer 2", stage: "Backlog", slug: "how-rolecompass-builds-12-week-plans", shift: "Inside the milestone sequencing behind every role roadmap." },
+      { id: 53, title: "Using RoleCompass Reports for Manager 1-on-1s", pillar: "Platform & Methodology", priority: "P2", owner: "Writer 1", stage: "Backlog", slug: "rolecompass-reports-manager-1-on-1s", shift: "A template for pitching role evolution and upskilling budgets to leadership." },
+      { id: 54, title: "RoleCompass Methodology: Mapping 400+ Job Roles", pillar: "Platform & Methodology", priority: "P1", owner: "Agent Lead", stage: "Backlog", slug: "rolecompass-methodology-400-roles", shift: "How we decompose job descriptions into task-level AI exposure data." },
+      { id: 55, title: "Team & Enterprise Upskilling with RoleCompass", pillar: "Platform & Methodology", priority: "P2", owner: "Tech Editor", stage: "Backlog", slug: "enterprise-upskilling-rolecompass", shift: "Auditing department-wide skill gaps across engineering, product, and ops." },
+      { id: 56, title: "RoleCompass Glossary: Blast Radius, Durable Core & Task Exposure", pillar: "Platform & Methodology", priority: "P2", owner: "Writer 2", stage: "Backlog", slug: "rolecompass-glossary", shift: "Definitions of core terms used across RoleCompass reports." }
+    ];
+
+    const QA_CHECKLIST_ITEMS = [
+      "Zero AI hype clichés or 'In recent years...' openings",
+      "'What AI Now Handles vs. What Stays Yours' table included",
+      "'One Monday: Before AI vs. With AI vs. 12 Weeks Later' mapped",
+      "12-week action plan broken into Weeks 1–4, 5–8, and 9–12",
+      "Direct link to rolecompass.ai/role/<slug> & FAQ verified"
+    ];
+
+    const INITIAL_EDIT_DELTAS = [
+      {
+        role: "Data Analyst",
+        issue: "Opened with broad commentary about big data trends instead of SQL/dashboard shift.",
+        rule: "Start directly with concrete tasks automated (routine SQL/reporting) vs. metric governance.",
+        date: "2026-11-28"
+      },
+      {
+        role: "CISO",
+        issue: "Listed generic AI tools without explaining blast radius and incident sign-off.",
+        rule: "Require at least one high-blast-radius human sign-off example in every role guide.",
+        date: "2026-11-30"
+      }
+    ];
+
+    const AGENT_PROMPTS_DATA = [
+      {
+        agent: "Agent 1 — Signal Collector (Stage 1)",
+        model: "Browser / Feed Ingestion + Classifier LLM",
+        prompt: `You are Agent 1 (Signal Collector) for RoleCompass.ai.
+Ingest raw role signals, search queries, and job-task observations. Normalize each signal to a specific job role or KB pillar without adding hype or fluff.
+Output ONLY valid JSON matching the schema.`,
+        schema: `{
+  "signals": [
+    {
+      "signal_id": "sig_001",
+      "role_or_topic": "string",
+      "pillar": "Role Impact Guide | 12-Week Action Playbook | Career & Role Comparison | Platform & Methodology",
+      "source_type": "user_query | job_posting | role_taxonomy | industry_shift",
+      "observed_change": "string"
+    }
+  ]
+}`
+      },
+      {
+        agent: "Agent 2 — KB Gap Selector (Stage 2 & 3)",
+        model: "Reasoning LLM (Low Temperature 0.2)",
+        prompt: `You are Agent 2 (KB Gap Selector) for RoleCompass.ai.
+Compare incoming role signals against existing published KB slugs. Reject duplicates, prioritize P1 role guides and 12-week playbooks, and pick the single highest-value next topic.
+Output ONLY valid JSON matching the schema.`,
+        schema: `{
+  "selected_next": {
+    "topic": "string",
+    "slug": "string",
+    "pillar": "string",
+    "priority": "P1 | P2 | P3",
+    "gap_reason": "string",
+    "target_url": "https://rolecompass.ai/role/<slug>"
+  }
+}`
+      },
+      {
+        agent: "Agent 3 — Structured Researcher (Stage 4 — Perplexity sonar)",
+        model: "Perplexity sonar",
+        prompt: `You are Agent 3 (Structured Researcher) for RoleCompass.ai.
+Research how AI changes daily tasks for the target role. Separate routine tasks AI handles from high-accountability tasks that stay human-owned. Include realistic Monday time shifts and 12-week progression milestones.
+Output ONLY valid JSON matching the schema.`,
+        schema: `{
+  "role": "string",
+  "slug": "string",
+  "what_ai_handles": ["string"],
+  "what_stays_yours": ["string"],
+  "monday_shift": {
+    "before_ai": "string",
+    "with_ai": "string",
+    "weeks_12_later": "string"
+  },
+  "twelve_week_milestones": {
+    "weeks_1_4": "string",
+    "weeks_5_8": "string",
+    "weeks_9_12": "string"
+  },
+  "sources": ["string"]
+}`
+      },
+      {
+        agent: "Agent 4 — RoleCompass KB Writer (Stage 5)",
+        model: "Editorial Writer LLM",
+        prompt: `You are Agent 4 (RoleCompass KB Writer).
+Write a clear, structured Knowledge-Base article from the Stage 4 research JSON.
+Rules:
+- Never use clichés like "In recent years" or "game-changer".
+- Include a Direct Answer Summary, a "What AI Now Handles vs. What Stays Yours" table, a "One Monday" comparison, a 12-week action plan, and FAQs.
+- Reference https://rolecompass.ai/role/<slug> naturally.`,
+        schema: `{
+  "title": "string",
+  "slug": "string",
+  "markdown_body": "string",
+  "faqs": [
+    { "question": "string", "answer": "string" }
+  ]
+}`
+      },
+      {
+        agent: "Agent 5 — KB CMS Publisher (Stage 6)",
+        model: "Formatter / CMS Staging Agent",
+        prompt: `You are Agent 5 (KB CMS Publisher) for RoleCompass.ai.
+Package the approved Markdown draft with frontmatter metadata, canonical RoleCompass link, and FAQPage JSON-LD schema in "draft" status for editorial sign-off.
+Output ONLY valid JSON matching the schema.`,
+        schema: `{
+  "status": "draft",
+  "slug": "string",
+  "canonical_role_url": "https://rolecompass.ai/role/<slug>",
+  "frontmatter": {
+    "title": "string",
+    "pillar": "string",
+    "updated_at": "YYYY-MM-DD"
+  },
+  "faq_json_ld": {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": []
+  }
+}`
+      }
+    ];
+
+    // Application State
+    let topics = INITIAL_TOPICS.map(t => ({ ...t }));
+    let activeTopicId = 1;
+    let activeStage = 3;
+    let qaChecked = [true, true, false, false, false];
+    let editDeltas = INITIAL_EDIT_DELTAS.map(d => ({ ...d }));
+    let currentResearchObj = null;
+
+    // =========================================================================
+    // 2. TOAST & TAB NAVIGATION
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(message, type = "success") {
+      const banner = document.getElementById("toastBanner");
+      const textEl = document.getElementById("toastText");
+      const dotEl = document.getElementById("toastDot");
+
+      textEl.textContent = message;
+      dotEl.className = `h-2.5 w-2.5 shrink-0 rounded-full ${
+        type === "warn" ? "bg-amber-400" : type === "info" ? "bg-indigo-400" : "bg-emerald-400"
+      }`;
+      banner.classList.remove("hidden");
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add("hidden");
+      }, 3200);
+    }
+
+    function switchTab(tabName) {
+      const tabs = ["backlog", "pipeline", "sop", "prompts"];
+      tabs.forEach(t => {
+        const panel = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tabBtn-${t}`);
+        if (t === tabName) {
+          panel.classList.remove("hidden");
+          btn.className = "tab-btn flex shrink-0 items-center gap-2 rounded-t-lg border-b-2 border-indigo-400 bg-slate-900/70 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition";
+        } else {
+          panel.classList.add("hidden");
+          btn.className = "tab-btn flex shrink-0 items-center gap-2 rounded-t-lg border-b-2 border-transparent px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition";
+        }
+      });
+    }
+
+    // =========================================================================
+    // 3. TAB 1: PM BACKLOG & SPRINT PLANNER RENDERING & ACTIONS
+    // =========================================================================
+    function getPriorityBadge(priority) {
+      if (priority === "P1") return `<span class="rounded-md border border-rose-500/30 bg-rose-500/15 px-2 py-0.5 font-mono text-xs font-semibold text-rose-300">P1</span>`;
+      if (priority === "P2") return `<span class="rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 font-mono text-xs font-semibold text-amber-300">P2</span>`;
+      return `<span class="rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-xs font-medium text-slate-300">P3</span>`;
+    }
+
+    function getPillarBadge(pillar) {
+      const map = {
+        "Role Impact Guide": "border-indigo-500/30 bg-indigo-500/10 text-indigo-300",
