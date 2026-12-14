@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "selected_next"
+  ],
+  "properties": {
+    "selected_next": {
+      "type": "object",
+      "required": [
+        "topic",
+        "slug",
+        "pillar",
+        "priority",
+        "gap_reason",
+        "target_url"
+      ],
+      "properties": {
+        "topic": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "pillar": {
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "P1",
+            "P2",
+            "P3"
+          ]
+        },
+        "gap_reason": {
+          "type": "string"
+        },
+        "target_url": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
