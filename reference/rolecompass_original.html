@@ -998,3 +998,611 @@ Output ONLY valid JSON matching the schema.`,
     function getPillarBadge(pillar) {
       const map = {
         "Role Impact Guide": "border-indigo-500/30 bg-indigo-500/10 text-indigo-300",
+        "12-Week Action Playbook": "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
+        "Career & Role Comparison": "border-cyan-500/30 bg-cyan-500/10 text-cyan-300",
+        "Platform & Methodology": "border-violet-500/30 bg-violet-500/10 text-violet-300"
+      };
+      const cls = map[pillar] || "border-slate-700 bg-slate-800 text-slate-300";
+      return `<span class="inline-block rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${cls}">${escapeHtml(pillar)}</span>`;
+    }
+
+    function updateKpis() {
+      document.getElementById("kpiTotal").textContent = topics.length;
+      document.getElementById("backlogCountBadge").textContent = topics.length;
+      document.getElementById("kpiP1").textContent = topics.filter(t => t.priority === "P1").length;
+      document.getElementById("kpiInPipeline").textContent = topics.filter(t =>
+        ["1. Initial Signals", "2. KB Gap Filter", "3. Pick Next", "4. Research JSON"].includes(t.stage)
+      ).length;
+      document.getElementById("kpiReadyQa").textContent = topics.filter(t => t.stage === "5. Draft & QA").length;
+      document.getElementById("kpiStaged").textContent = topics.filter(t => t.stage === "6. CMS Staged").length;
+    }
+
+    function renderBacklog() {
+      updateKpis();
+
+      const query = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const pillar = document.getElementById("pillarFilter").value;
+      const priority = document.getElementById("priorityFilter").value;
+      const stage = document.getElementById("stageFilter").value;
+      const owner = document.getElementById("ownerFilter").value;
+
+      const filtered = topics.filter(item => {
+        const matchesPillar = pillar === "ALL" || item.pillar === pillar;
+        const matchesPriority = priority === "ALL" || item.priority === priority;
+        const matchesStage = stage === "ALL" || item.stage === stage;
+        const matchesOwner = owner === "ALL" || item.owner === owner;
+        const matchesQuery =
+          !query ||
+          item.title.toLowerCase().includes(query) ||
+          item.shift.toLowerCase().includes(query) ||
+          item.slug.toLowerCase().includes(query) ||
+          item.pillar.toLowerCase().includes(query);
+        return matchesPillar && matchesPriority && matchesStage && matchesOwner && matchesQuery;
+      });
+
+      document.getElementById("filteredCountLabel").textContent =
+        `Showing ${filtered.length} of ${topics.length} topics`;
+
+      const tbody = document.getElementById("backlogTableBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-10 text-center text-sm text-slate-400">
+              No Knowledge-Base topics match your current filters.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const stageOptions = [
+        "Backlog",
+        "1. Initial Signals",
+        "2. KB Gap Filter",
+        "3. Pick Next",
+        "4. Research JSON",
+        "5. Draft & QA",
+        "6. CMS Staged"
+      ];
+
+      const ownerOptions = ["Writer 1", "Writer 2", "Tech Editor", "Agent Lead"];
+
+      tbody.innerHTML = filtered.map((item, idx) => {
+        const isCurrent = item.id === activeTopicId;
+        return `
+          <tr class="${isCurrent ? "bg-indigo-950/25" : "hover:bg-slate-800/40"} transition">
+            <td class="py-3 px-3 font-mono text-xs text-slate-500">${idx + 1}</td>
+            <td class="py-3 px-3 max-w-md">
+              <div class="font-semibold text-white flex items-center gap-2">
+                <span>${escapeHtml(item.title)}</span>
+                ${isCurrent ? `<span class="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-mono text-indigo-300">ACTIVE</span>` : ""}
+              </div>
+              <div class="mt-0.5 text-xs text-slate-400 leading-snug">${escapeHtml(item.shift)}</div>
+              <div class="mt-1 font-mono text-[11px] text-slate-500">/kb/${escapeHtml(item.slug)}</div>
+            </td>
+            <td class="py-3 px-3">${getPillarBadge(item.pillar)}</td>
+            <td class="py-3 px-3">
+              <select
+                aria-label="Priority for ${escapeHtml(item.title)}"
+                onchange="updateTopicField(${item.id}, 'priority', this.value)"
+                class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs font-mono text-slate-200 focus:border-indigo-500 focus:outline-none"
+              >
+                ${["P1", "P2", "P3"].map(p => `<option value="${p}" ${item.priority === p ? "selected" : ""}>${p}</option>`).join("")}
+              </select>
+            </td>
+            <td class="py-3 px-3">
+              <select
+                aria-label="Owner for ${escapeHtml(item.title)}"
+                onchange="updateTopicField(${item.id}, 'owner', this.value)"
+                class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+              >
+                ${ownerOptions.map(o => `<option value="${o}" ${item.owner === o ? "selected" : ""}>${o}</option>`).join("")}
+              </select>
+            </td>
+            <td class="py-3 px-3">
+              <select
+                aria-label="Stage for ${escapeHtml(item.title)}"
+                onchange="updateTopicField(${item.id}, 'stage', this.value)"
+                class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+              >
+                ${stageOptions.map(s => `<option value="${s}" ${item.stage === s ? "selected" : ""}>${s}</option>`).join("")}
+              </select>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <button
+                onclick="loadTopicIntoPipeline(${item.id})"
+                class="rounded-lg bg-indigo-600/90 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 transition"
+              >
+                Load to Pipeline
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function updateTopicField(id, field, value) {
+      const target = topics.find(t => t.id === id);
+      if (!target) return;
+      target[field] = value;
+      updateKpis();
+      showToast(`Updated ${target.title} (${field}: ${value})`, "info");
+    }
+
+    function resetFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("pillarFilter").value = "ALL";
+      document.getElementById("priorityFilter").value = "ALL";
+      document.getElementById("stageFilter").value = "ALL";
+      document.getElementById("ownerFilter").value = "ALL";
+      renderBacklog();
+      showToast("Filters reset to show all topics", "info");
+    }
+
+    function toggleAddTopicForm() {
+      const panel = document.getElementById("addTopicPanel");
+      panel.classList.toggle("hidden");
+    }
+
+    function slugify(text) {
+      return text
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "rolecompass-kb-topic";
+    }
+
+    function handleAddTopic(event) {
+      event.preventDefault();
+      const title = document.getElementById("newTopicTitle").value.trim();
+      const pillar = document.getElementById("newTopicPillar").value;
+      const priority = document.getElementById("newTopicPriority").value;
+      const owner = document.getElementById("newTopicOwner").value;
+      const shift = document.getElementById("newTopicShift").value.trim();
+      if (!title || !shift) return;
+
+      const nextId = topics.reduce((max, t) => Math.max(max, t.id), 0) + 1;
+      const baseSlug = slugify(title);
+      const slug = pillar === "Role Impact Guide" && !baseSlug.endsWith("-ai-impact")
+        ? `${baseSlug}-ai-impact`
+        : baseSlug;
+
+      topics.unshift({
+        id: nextId,
+        title,
+        pillar,
+        priority,
+        owner,
+        stage: "1. Initial Signals",
+        slug,
+        shift
+      });
+
+      document.getElementById("addTopicForm").reset();
+      toggleAddTopicForm();
+      renderBacklog();
+      showToast(`Added "${title}" to KB Backlog`, "success");
+    }
+
+    // =========================================================================
+    // 4. TAB 2: 6-STAGE AGENT MANAGER DASHBOARD LOGIC
+    // =========================================================================
+    function getActiveTopic() {
+      return topics.find(t => t.id === activeTopicId) || topics[0];
+    }
+
+    function loadTopicIntoPipeline(id) {
+      const topic = topics.find(t => t.id === id);
+      if (!topic) return;
+      activeTopicId = topic.id;
+      activeStage = 3;
+      if (topic.stage === "Backlog" || topic.stage === "1. Initial Signals" || topic.stage === "2. KB Gap Filter") {
+        topic.stage = "3. Pick Next";
+      }
+      buildPipelinePayloadsForTopic(topic);
+      renderBacklog();
+      renderPipelineBoard();
+      switchTab("pipeline");
+      showToast(`Loaded "${topic.title}" into 6-Stage Agent Pipeline`, "success");
+    }
+
+    function buildPipelinePayloadsForTopic(topic) {
+      const cleanRoleSlug = topic.slug.replace(/-ai-impact$/, "");
+      currentResearchObj = {
+        id: `sonar_${topic.id}_${Date.now().toString().slice(-4)}`,
+        model: "sonar",
+        role_or_topic: topic.title,
+        pillar: topic.pillar,
+        rolecompass_url: `https://rolecompass.ai/role/${cleanRoleSlug}`,
+        task_shift_summary: topic.shift,
+        what_ai_handles: [
+          "First-pass drafting, boilerplate queries & structured summaries",
+          "Routine categorization, tagging & repetitive status checks",
+          "Initial option generation and baseline pattern detection"
+        ],
+        what_stays_yours: [
+          "High-blast-radius sign-off and edge-case risk ownership",
+          "Stakeholder alignment, context framing & trade-off judgment",
+          "Accountability for accuracy, compliance & real-world outcomes"
+        ],
+        one_monday_shift: {
+          before_ai: "Hours lost to manual setup, routine assembly, and status chasing.",
+          with_ai: "Fast first drafts generated in minutes; human review focused on edge cases.",
+          weeks_12_later: "Consistent weekly cadence freeing time for high-leverage architecture & decisions."
+        },
+        twelve_week_plan: {
+          weeks_1_4: "Audit weekly tasks, separate automated prep from high-blast-radius steps, set safe tool boundaries.",
+          weeks_5_8: "Standardize reusable templates and enforce human verification before external handoffs.",
+          weeks_9_12: "Lead complex reviews, measure cycle-time improvements, and align with RoleCompass milestones."
+        },
+        citations: [
+          "https://rolecompass.ai",
+          `https://rolecompass.ai/role/${cleanRoleSlug}`
+        ]
+      };
+
+      document.getElementById("researchJsonEditor").value = JSON.stringify(currentResearchObj, null, 2);
+      syncResearchToDraft();
+    }
+
+    function syncResearchToDraft() {
+      let data = currentResearchObj;
+      try {
+        data = JSON.parse(document.getElementById("researchJsonEditor").value);
+        currentResearchObj = data;
+      } catch (_) {
+        // Keep last valid object while user is mid-edit
+      }
+      if (!data) return;
+
+      const topic = getActiveTopic();
+      const roleUrl = data.rolecompass_url || `https://rolecompass.ai/role/${topic.slug}`;
+      const aiList = (data.what_ai_handles || []).map(x => `- ${x}`).join("\n");
+      const humanList = (data.what_stays_yours || []).map(x => `- ${x}`).join("\n");
+      const monday = data.one_monday_shift || {};
+      const plan = data.twelve_week_plan || {};
+
+      const md = `# ${data.role_or_topic || topic.title}: AI Task Shifts, Durable Skills & 12-Week Plan
+
+## Direct Answer Summary
+${data.task_shift_summary || topic.shift} Rather than treating AI as an all-or-nothing replacement, effective practitioners separate routine execution from accountable judgment.
+
+## What AI Now Handles vs. What Stays Yours
+| Dimension | What AI Now Handles | What Stays Yours (Durable Human Core) |
+| :--- | :--- | :--- |
+| **Execution Speed** | ${(data.what_ai_handles && data.what_ai_handles[0]) || "First-pass drafts & boilerplate"} | ${(data.what_stays_yours && data.what_stays_yours[0]) || "Blast-radius sign-off & edge cases"} |
+| **Triage & Prep** | ${(data.what_ai_handles && data.what_ai_handles[1]) || "Routine sorting & summaries"} | ${(data.what_stays_yours && data.what_stays_yours[1]) || "Context framing & trade-offs"} |
+| **Governance** | ${(data.what_ai_handles && data.what_ai_handles[2]) || "Baseline pattern checks"} | ${(data.what_stays_yours && data.what_stays_yours[2]) || "Accountability & final decisions"} |
+
+### AI-Assisted Execution Highlights
+${aiList}
+
+### Durable Human Ownership
+${humanList}
+
+## One Monday: Before AI vs. With AI vs. 12 Weeks Later
+- **Before AI:** ${monday.before_ai || "Manual prep and routine handoffs consume early hours."}
+- **With AI Today:** ${monday.with_ai || "AI drafts baseline outputs while humans verify accuracy and edge cases."}
+- **12 Weeks Later:** ${monday.weeks_12_later || "Higher-leverage judgment, system design, and measurable impact."}
+
+## 12-Week RoleCompass Action Plan
+- **Weeks 1–4:** ${plan.weeks_1_4 || "Run a 5-day task audit and set safe tool guardrails."}
+- **Weeks 5–8:** ${plan.weeks_5_8 || "Build repeatable workflows and human verification checklists."}
+- **Weeks 9–12:** ${plan.weeks_9_12 || "Own high-judgment decisions and review progress against your RoleCompass plan."}
+
+## Frequently Asked Questions
+### How should a ${data.role_or_topic || topic.title} start using AI safely?
+Start by delegating low-risk, repeatable prep work while keeping human sign-off on anything affecting production, compliance, or stakeholders.
+
+### Where can I see the full role breakdown and 12-week plan?
+Explore the dedicated role breakdown at ${roleUrl}.`;
+
+      document.getElementById("kbDraftEditor").value = md;
+      updateCmsPayloadPreview();
+    }
+
+    function updateCmsPayloadPreview() {
+      const topic = getActiveTopic();
+      const roleUrl = (currentResearchObj && currentResearchObj.rolecompass_url) || `https://rolecompass.ai/role/${topic.slug}`;
+      const payload = {
+        cms_status: "draft",
+        pillar: topic.pillar,
+        priority: topic.priority,
+        owner: topic.owner,
+        slug: `/kb/${topic.slug}`,
+        canonical_role_cta: roleUrl,
+        faq_schema: {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": `How does AI change the ${topic.title} workflow?`,
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": `${topic.shift} Full role details at ${roleUrl}.`
+              }
+            },
+            {
+              "@type": "Question",
+              "name": `What is in the 12-week plan for ${topic.title}?`,
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Weeks 1-4 focus on task auditing and safe tool setup, Weeks 5-8 on workflow integration and verification, and Weeks 9-12 on high-judgment ownership."
+              }
+            }
+          ]
+        }
+      };
+      document.getElementById("cmsPayloadPre").textContent = JSON.stringify(payload, null, 2);
+    }
+
+    function setActiveStage(stageNum) {
+      activeStage = Math.max(1, Math.min(6, stageNum));
+      const topic = getActiveTopic();
+      const stageMapToTopicStage = {
+        1: "1. Initial Signals",
+        2: "2. KB Gap Filter",
+        3: "3. Pick Next",
+        4: "4. Research JSON",
+        5: "5. Draft & QA",
+        6: "6. CMS Staged"
+      };
+      topic.stage = stageMapToTopicStage[activeStage];
+      renderPipelineBoard();
+      renderBacklog();
+      showToast(`Stage ${activeStage} active for "${topic.title}"`, "info");
+    }
+
+    function advancePipelineStage() {
+      if (activeStage < 6) {
+        setActiveStage(activeStage + 1);
+      } else {
+        showToast("All 6 pipeline stages are already completed for this topic", "success");
+      }
+    }
+
+    function regeneratePipelineForActive() {
+      buildPipelinePayloadsForTopic(getActiveTopic());
+      renderPipelineBoard();
+      showToast("Regenerated structured brief & draft from active topic", "success");
+    }
+
+    function renderQaChecklist() {
+      const container = document.getElementById("qaChecklistContainer");
+      const checkedCount = qaChecked.filter(Boolean).length;
+      document.getElementById("qaScoreBadge").textContent = `${checkedCount} / ${QA_CHECKLIST_ITEMS.length} Checked`;
+      document.getElementById("qaScoreBadge").className =
+        `font-mono text-xs ${checkedCount === QA_CHECKLIST_ITEMS.length ? "text-emerald-400" : "text-amber-400"}`;
+
+      container.innerHTML = QA_CHECKLIST_ITEMS.map((label, i) => `
+        <label class="flex items-start gap-2 cursor-pointer rounded-lg p-1.5 hover:bg-slate-900">
+          <input
+            type="checkbox"
+            ${qaChecked[i] ? "checked" : ""}
+            onchange="toggleQaItem(${i})"
+            class="mt-0.5 h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 text-indigo-500 focus:ring-indigo-500"
+          />
+          <span class="leading-snug">${escapeHtml(label)}</span>
+        </label>
+      `).join("");
+    }
+
+    function toggleQaItem(index) {
+      qaChecked[index] = !qaChecked[index];
+      renderQaChecklist();
+    }
+
+    function approveDraftToCms() {
+      const allChecked = qaChecked.every(Boolean);
+      if (!allChecked) {
+        showToast("Complete all 5 QA checklist items before staging in CMS", "warn");
+        return;
+      }
+      setActiveStage(6);
+      showToast("QA passed — Draft staged in RoleCompass KB CMS", "success");
+    }
+
+    function renderPipelineBoard() {
+      const topic = getActiveTopic();
+      document.getElementById("headerActiveTopicTitle").textContent = topic.title;
+      document.getElementById("pipelineStageBadge").textContent = `Stage ${activeStage}/6`;
+      document.getElementById("pipelineTopicTitle").textContent = topic.title;
+      document.getElementById("pipelineTopicSlug").textContent = `/kb/${topic.slug}`;
+      document.getElementById("pipelineTopicShift").textContent = topic.shift;
+
+      const advanceBtn = document.getElementById("advanceStageBtn");
+      advanceBtn.textContent = activeStage < 6
+        ? `Run Stage ${activeStage + 1} Agent →`
+        : "Stage 6 Staged in CMS ✓";
+
+      for (let s = 1; s <= 6; s++) {
+        const col = document.getElementById(`col-${s}`);
+        const badge = document.getElementById(`badge-stage-${s}`);
+        if (s < activeStage) {
+          col.className = "flex flex-col rounded-xl border border-emerald-500/30 bg-slate-900/80 p-3.5";
+          badge.textContent = "Done";
+          badge.className = "rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-semibold text-emerald-300";
+        } else if (s === activeStage) {
+          col.className = "flex flex-col rounded-xl border-2 border-indigo-500 bg-slate-900 p-3.5 shadow-lg shadow-indigo-500/10";
+          badge.textContent = "Active";
+          badge.className = "rounded-full bg-indigo-500/20 border border-indigo-400/40 px-2 py-0.5 text-[11px] font-semibold text-indigo-300";
+        } else {
+          col.className = "flex flex-col rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 opacity-85";
+          badge.textContent = "Pending";
+          badge.className = "rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-[11px] font-semibold text-slate-400";
+        }
+      }
+
+      document.getElementById("content-stage-1").innerHTML = `
+        <div class="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5 space-y-1">
+          <div class="font-semibold text-slate-200">Signal Captured</div>
+          <div class="text-slate-400">Role/Topic: <span class="text-white">${escapeHtml(topic.title)}</span></div>
+          <div class="text-slate-400">Pillar: <span class="text-indigo-300">${escapeHtml(topic.pillar)}</span></div>
+        </div>
+      `;
+
+      document.getElementById("content-stage-2").innerHTML = `
+        <div class="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5 space-y-1">
+          <div class="font-semibold text-slate-200">Gap Check: Passed</div>
+          <div class="text-slate-400">Priority: <span class="font-mono text-amber-300">${escapeHtml(topic.priority)}</span></div>
+          <div class="text-slate-400 leading-snug">${escapeHtml(topic.shift)}</div>
+        </div>
+      `;
+
+      document.getElementById("content-stage-3").innerHTML = `
+        <div class="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5 space-y-1">
+          <div class="font-semibold text-white">Queue Locked</div>
+          <div class="text-slate-400">Owner: <span class="text-slate-200">${escapeHtml(topic.owner)}</span></div>
+          <div class="font-mono text-[11px] text-cyan-300 break-all">/kb/${escapeHtml(topic.slug)}</div>
+        </div>
+      `;
+
+      document.getElementById("content-stage-4").innerHTML = `
+        <div class="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5 space-y-1">
+          <div class="font-semibold text-emerald-300">Perplexity sonar Brief</div>
+          <div class="text-slate-400">3 AI tasks + 3 human durable ownership points + 12-week plan ready below.</div>
+        </div>
+      `;
+
+      const qaDone = qaChecked.filter(Boolean).length;
+      document.getElementById("content-stage-5").innerHTML = `
+        <div class="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5 space-y-1">
+          <div class="font-semibold text-slate-200">KB Markdown &amp; QA</div>
+          <div class="text-slate-400">QA Gate: <span class="font-mono text-amber-300">${qaDone}/${QA_CHECKLIST_ITEMS.length}</span> checks verified.</div>
+        </div>
+      `;
+
+      document.getElementById("content-stage-6").innerHTML = `
+        <div class="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5 space-y-1">
+          <div class="font-semibold text-cyan-300">CMS Draft Target</div>
+          <div class="text-slate-400">Status: <span class="font-mono text-slate-200">draft</span></div>
+          <div class="text-slate-400">Includes RoleCompass link &amp; FAQ JSON-LD.</div>
+        </div>
+      `;
+
+      renderQaChecklist();
+      updateCmsPayloadPreview();
+    }
+
+    // =========================================================================
+    // 5. TAB 3: EDIT-DELTA LOG RENDERING & ADD
+    // =========================================================================
+    function renderEditDeltas() {
+      const tbody = document.getElementById("editDeltaTableBody");
+      tbody.innerHTML = editDeltas.map(d => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 px-3 font-medium text-white whitespace-nowrap">${escapeHtml(d.role)}</td>
+          <td class="py-2.5 px-3 text-slate-300">${escapeHtml(d.issue)}</td>
+          <td class="py-2.5 px-3 text-emerald-300">${escapeHtml(d.rule)}</td>
+          <td class="py-2.5 px-3 font-mono text-xs text-slate-500 whitespace-nowrap">${escapeHtml(d.date)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function handleAddEditDelta(event) {
+      event.preventDefault();
+      const role = document.getElementById("deltaRoleInput").value.trim();
+      const issue = document.getElementById("deltaIssueInput").value.trim();
+      const rule = document.getElementById("deltaRuleInput").value.trim();
+      if (!role || !issue || !rule) return;
+
+      const today = new Date().toISOString().slice(0, 10);
+      editDeltas.unshift({ role, issue, rule, date: today });
+      event.target.reset();
+      renderEditDeltas();
+      showToast("Logged new Edit-Delta rule for Agent 4", "success");
+    }
+
+    // =========================================================================
+    // 6. TAB 4: AGENT SYSTEM PROMPTS & JSON SCHEMAS RENDERING
+    // =========================================================================
+    function renderAgentPrompts() {
+      const container = document.getElementById("agentPromptsContainer");
+      container.innerHTML = AGENT_PROMPTS_DATA.map((item, idx) => `
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h3 class="text-base font-bold text-white">${escapeHtml(item.agent)}</h3>
+              <p class="text-xs text-indigo-300 font-mono">${escapeHtml(item.model)}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                onclick="copyElementText('promptText-${idx}', '${escapeJs(item.agent)} prompt copied')"
+                class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition"
+              >
+                Copy System Prompt
+              </button>
+              <button
+                onclick="copyElementText('schemaText-${idx}', '${escapeJs(item.agent)} JSON schema copied')"
+                class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 transition"
+              >
+                Copy JSON Schema
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div>
+              <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">System Prompt</div>
+              <pre id="promptText-${idx}" class="mono overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-3.5 text-xs leading-relaxed text-slate-200">${escapeHtml(item.prompt)}</pre>
+            </div>
+            <div>
+              <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Output JSON Schema</div>
+              <pre id="schemaText-${idx}" class="mono overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-3.5 text-xs leading-relaxed text-emerald-300">${escapeHtml(item.schema)}</pre>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 7. CLIPBOARD & HTML ESCAPE UTILITIES
+    // =========================================================================
+    function copyElementText(elementId, successMessage) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const text = typeof el.value === "string" ? el.value : el.textContent;
+
+      const helper = document.createElement("textarea");
+      helper.value = text;
+      helper.setAttribute("readonly", "");
+      helper.style.position = "absolute";
+      helper.style.left = "-9999px";
+      document.body.appendChild(helper);
+      helper.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMessage, "success");
+      } catch (_) {
+        showToast("Unable to copy automatically in this frame", "warn");
+      } finally {
+        document.body.removeChild(helper);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    // =========================================================================
+    // 8. INITIALIZATION
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      renderBacklog();
+      buildPipelinePayloadsForTopic(getActiveTopic());
+      renderPipelineBoard();
+      renderEditDeltas();
+      renderAgentPrompts();
+    });
+  </script>
+</body>
+</html>
