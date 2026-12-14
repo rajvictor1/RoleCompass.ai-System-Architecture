@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "status",
+    "slug",
+    "canonical_role_url",
+    "frontmatter",
+    "faq_json_ld"
+  ],
+  "properties": {
+    "status": {
+      "const": "draft"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "canonical_role_url": {
+      "type": "string"
+    },
+    "frontmatter": {
+      "type": "object",
+      "required": [
+        "title",
+        "pillar",
+        "updated_at"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "pillar": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      }
+    },
+    "faq_json_ld": {
+      "type": "object",
+      "required": [
+        "@context",
+        "@type",
+        "mainEntity"
+      ],
+      "properties": {
+        "@context": {
+          "const": "https://schema.org"
+        },
+        "@type": {
+          "const": "FAQPage"
+        },
+        "mainEntity": {
+          "type": "array"
+        }
+      }
+    }
+  }
+}
