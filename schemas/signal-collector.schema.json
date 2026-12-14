@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "signals"
+  ],
+  "properties": {
+    "signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "signal_id",
+          "role_or_topic",
+          "pillar",
+          "source_type",
+          "observed_change"
+        ],
+        "properties": {
+          "signal_id": {
+            "type": "string"
+          },
+          "role_or_topic": {
+            "type": "string"
+          },
+          "pillar": {
+            "enum": [
+              "Role Impact Guide",
+              "12-Week Action Playbook",
+              "Career & Role Comparison",
+              "Platform & Methodology"
+            ]
+          },
+          "source_type": {
+            "enum": [
+              "user_query",
+              "job_posting",
+              "role_taxonomy",
+              "industry_shift"
+            ]
+          },
+          "observed_change": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string"
+          },
+          "captured_at": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
